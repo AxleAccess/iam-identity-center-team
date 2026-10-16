@@ -443,7 +443,7 @@ def get_approvers(userId):
         IdentityStoreId=sso_instance['IdentityStoreId'],
         UserId=userId
     )
-    approver_id = "idc_" + response['UserName']
+    approver_id = "team_" + response['UserName']
     for email in response['Emails']:
         if email:
             approver = email["Value"]
