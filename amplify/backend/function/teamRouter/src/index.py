@@ -196,21 +196,25 @@ def list_existing_sso_instances():
 def get_user(username):
     try:
         client = boto3.client('identitystore')
+        # TEAM Cognito usernames are prefixed with team_
+        idc_username = (
+            username.removeprefix('team_')
+            if username.startswith('team_')
+            else username
+        )
         response = client.get_user_id(
             IdentityStoreId=sso_instance['IdentityStoreId'],
             AlternateIdentifier={
                 'UniqueAttribute': {
                     'AttributePath': 'userName',
-                    'AttributeValue': username
-                },
-            }
+                    'AttributeValue': idc_username,
+                }
+            },
         )
-        if response['UserId']:
-            return response['UserId']
-        else:
-            return
+        return response['UserId']
     except ClientError as e:
-        print(e.response['Error']['Message'])
+        print(f'Identity Center user lookup failed for {username}: {e}')
+        return None
 
 
 def invoke_approval_sm(request, sm_arn, notification_config, team_config):
@@ -559,7 +563,11 @@ def process_record(data):
                     }
             return updateRequest(input)
         print("Received event: %s" % json.dumps(request))
-        userId = get_user((data["username"]["S"])[4:])
+        userId = get_user(request["username"])
+        if not userId:
+            print(f"Identity Center user not found: {request['username']}")
+            eligibility_error(request)
+            return
         request["userId"] = userId
         eligible = get_eligibility(request, userId)
         if eligible:
