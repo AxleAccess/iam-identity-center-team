@@ -1284,7 +1284,7 @@
         "KmsKeyId": {
           "Fn::GetAtt": ["LogGroupKey", "Arn"]
         },
-        "RetentionInDays": 14
+        "RetentionInDays": 365
       }
     },
     "LogGroupKey": {
